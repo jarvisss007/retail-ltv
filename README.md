@@ -8,7 +8,7 @@ and a plain RFM heuristic on real retail transactions.
 
 The rules were frozen before any model ran: see [PREREG.md](PREREG.md).
 
-**Status:** baselines built; LightGBM next. Final verdict not run yet.
+**Status:** baselines and first LightGBM classifier built; spend model next. Final verdict not run yet.
 
 ## Verdict
 
@@ -23,14 +23,18 @@ PR-AUC, higher is better; a random ranking scores the return rate.
 |---|---|---|
 | Random / "nobody returns" | 0.33 | the floor |
 | RFM heuristic | 0.63 | no fitting |
+| LightGBM classifier (first try) | 0.68 | trained on the 2010-06 and 2010-09 snapshots only |
 | BG/NBD | 0.69 | the opponent LightGBM must beat |
-| Two-stage LightGBM | _next_ | |
 
 **Finding: BG/NBD is miscalibrated after Christmas.** At the 2010-06-01 cutoff it predicted a 51%
 return rate against 50% actual. At 2010-12-01 it predicted 50% against 33%. It assumes a steady
 purchase rhythm with no notion of season, which is the likely reason it over-predicts returns right after
 the holiday rush (a hypothesis, to be checked on the other cutoffs).
-That's a ranking-vs-calibration gap the LightGBM model can be tested against (Brier score, reliability curve).
+
+**First LightGBM try: 0.68, a hair below BG/NBD.** It learned from two snapshots (about 6,000 rows),
+neither of them after Christmas. Improvements are tried on development cutoffs only; the holdout is run once.
+
+The calibration finding is a ranking-vs-calibration gap the LightGBM model can be tested against (Brier score, reliability curve).
 
 ## Reproduce
 
