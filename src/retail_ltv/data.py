@@ -26,9 +26,21 @@ COLUMNS = {
 }
 
 
+def combine_sheets(first: pd.DataFrame, second: pd.DataFrame) -> pd.DataFrame:
+    """Join the two yearly sheets without double-counting their overlap.
+
+    The second sheet repeats every row of the first sheet's last days
+    (2010-12-01 to 2010-12-09: 22,523 rows, an exact copy). Keep the first
+    sheet whole and only the second sheet's rows dated after it ends.
+    Repeated lines *within* a sheet are kept as real orders (PREREG amendment 1).
+    """
+    cutoff = first["InvoiceDate"].max()
+    return pd.concat([first, second[second["InvoiceDate"] > cutoff]], ignore_index=True)
+
+
 def load_raw(path: Path = RAW_PATH) -> pd.DataFrame:
     frames = pd.read_excel(path, sheet_name=SHEETS)
-    return pd.concat(frames.values(), ignore_index=True)
+    return combine_sheets(frames[SHEETS[0]], frames[SHEETS[1]])
 
 
 def clean(raw: pd.DataFrame) -> pd.DataFrame:
@@ -39,9 +51,6 @@ def clean(raw: pd.DataFrame) -> pd.DataFrame:
     df["stock_code"] = df["stock_code"].astype(str).str.strip().str.upper()
     df = df[~df["stock_code"].isin(NON_PRODUCT)]
     df = df[df["price"] > 0]
-    # The two sheets overlap in early Dec 2010. Verify in weekend 1 that this
-    # removes only the overlap and not genuine repeated lines within an invoice.
-    df = df.drop_duplicates()
     df["invoice_date"] = pd.to_datetime(df["invoice_date"])
     df["is_cancel"] = df["invoice"].str.startswith("C")
     df["revenue"] = df["quantity"] * df["price"]

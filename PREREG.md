@@ -19,7 +19,7 @@ Cleaning rules (fixed):
 - Drop non-product stock codes (postage, manual adjustments, fees, test codes; list in `src/retail_ltv/data.py`).
 - Drop rows with price <= 0.
 - Invoices starting with `C` are cancellations: kept as negative revenue and used for the cancel-rate feature.
-- Exact duplicate rows are dropped (the two Excel sheets overlap).
+- ~~Exact duplicate rows are dropped (the two Excel sheets overlap).~~ Replaced by amendment 1.
 
 ## Snapshots
 
@@ -71,4 +71,20 @@ either way, in the README, with the numbers.
 
 ## Amendments
 
-_None._
+**1. 2026-12-05: duplicate rows. No model results had been seen.**
+The original rule dropped every exact duplicate row (34,335) on the reasoning that the two
+sheets overlap. Checking showed that reason covers only part of them:
+- 22,523 rows are the sheets' overlap (2010-12-01 to 2010-12-09), an exact copy of each other.
+- 11,812 are repeated lines *within* a sheet, spread over 2009 to 2011. They can't be told apart
+  from genuine repeat lines on an invoice.
+
+New rule: keep the first sheet whole and only the second sheet's rows dated after it ends;
+keep within-sheet repeats as real orders. Sensitivity check, reported alongside the main
+result: rerun the holdout with all exact duplicates dropped and say whether the verdict changes.
+
+**2. 2026-12-05: same-day cancelled orders. No rule change. No model results had been seen.**
+Customer 12346 placed one order (74,215 units, £77,183) and cancelled all of it 16 minutes
+later, so `active90` = 1 with `spend180` = 0. The rule is kept as written: a non-cancelled
+purchase counts as a return. Added sensitivity check, reported alongside the main result:
+count how often a window's only purchases were fully cancelled within 7 days, and rerun the
+holdout with those customers marked inactive.

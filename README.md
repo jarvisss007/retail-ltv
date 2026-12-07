@@ -1,16 +1,36 @@
 # retail-ltv
 
+[![ci](https://github.com/jarvisss007/retail-ltv/actions/workflows/ci.yml/badge.svg)](https://github.com/jarvisss007/retail-ltv/actions/workflows/ci.yml)
+
 A two-stage LightGBM customer model, churn (will they buy again in 90 days?) and
 6-month value, tested against the textbook probabilistic model (BG/NBD + Gamma-Gamma)
 and a plain RFM heuristic on real retail transactions.
 
 The rules were frozen before any model ran: see [PREREG.md](PREREG.md).
 
-**Status:** setup. No results yet.
+**Status:** baselines built; LightGBM next. Final verdict not run yet.
 
 ## Verdict
 
-_Pending. Reported here either way, with confidence intervals._
+_Pending. Reported here either way, with confidence intervals, from the holdout cutoff only._
+
+## Progress so far (development data, not the verdict)
+
+Churn ranking on one development cutoff (2010-12-01, 4,239 customers, 33% returned within 90 days).
+PR-AUC, higher is better; a random ranking scores the return rate.
+
+| Model | PR-AUC | Notes |
+|---|---|---|
+| Random / "nobody returns" | 0.33 | the floor |
+| RFM heuristic | 0.63 | no fitting |
+| BG/NBD | 0.69 | the opponent LightGBM must beat |
+| Two-stage LightGBM | _next_ | |
+
+**Finding: BG/NBD is miscalibrated after Christmas.** At the 2010-06-01 cutoff it predicted a 51%
+return rate against 50% actual. At 2010-12-01 it predicted 50% against 33%. It assumes a steady
+purchase rhythm with no notion of season, which is the likely reason it over-predicts returns right after
+the holiday rush (a hypothesis, to be checked on the other cutoffs).
+That's a ranking-vs-calibration gap the LightGBM model can be tested against (Brier score, reliability curve).
 
 ## Reproduce
 
@@ -19,6 +39,9 @@ bash scripts/download_data.sh        # UCI Online Retail II, ~45 MB
 pip install -r requirements.txt
 pytest
 ```
+
+`lifetimes` is unmaintained. If pip tries to change your pandas or numpy, install it on its own with
+`pip install --no-deps lifetimes==0.11.3 autograd`.
 
 ## Layout
 
@@ -30,7 +53,7 @@ pytest
 | `src/retail_ltv/baselines.py` | RFM heuristic, BG/NBD + Gamma-Gamma |
 | `src/retail_ltv/model.py` | Two-stage LightGBM |
 | `src/retail_ltv/evaluate.py` | Metrics and the bootstrap decision rule |
-| `tests/` | Leakage and target tests, run in CI on every push |
+| `tests/` | Leakage tests (features and BG/NBD never see past the cutoff), target and metric tests, run in CI on every push |
 
 ## Limitations (known up front)
 
